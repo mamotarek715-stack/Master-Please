@@ -3,11 +3,11 @@ const addressInput = document.getElementById("address");
 const openButton = document.getElementById("openBtn");
 const hint = document.getElementById("hint");
 
-function openDestination() {
+function openAddress() {
   const raw = addressInput.value.trim();
 
   if (!raw) {
-    hint.textContent = "اكتب كلمة للبحث أو عنوان موقع أولاً.";
+    hint.textContent = "اكتب كلمة بحث أو عنوان موقع أولاً.";
     addressInput.focus();
     return;
   }
@@ -15,24 +15,36 @@ function openDestination() {
   let destination;
 
   if (/^https?:\/\//i.test(raw)) {
-    destination = raw;
-  } else if (/^(localhost|[\w-]+(\.[\w-]+)+)(:\d+)?([/?#].*)?$/i.test(raw)) {
-    destination = "https://" + raw;
+    try {
+      destination = new URL(raw);
+
+      if (!destination.hostname.includes(".")) {
+        throw new Error("Invalid address");
+      }
+    } catch {
+      hint.textContent = "عنوان الموقع غير صحيح. راجعه وحاول مرة أخرى.";
+      return;
+    }
+  } else if (/^[\w-]+(\.[\w-]+)+(:\d+)?(\/.*)?$/i.test(raw)) {
+    destination = new URL("https://" + raw);
   } else {
-    destination = "https://duckduckgo.com/?q=" + encodeURIComponent(raw);
+    destination = new URL("https://duckduckgo.com/");
+    destination.searchParams.set("q", raw);
   }
 
-  try {
-    const url = new URL(destination);
-    window.open(url.href, "_blank", "noopener,noreferrer");
-    hint.textContent = "تم طلب فتح الموقع.";
-  } catch {
-    hint.textContent = "العنوان غير صالح.";
+  hint.textContent = "جارٍ فتح الصفحة...";
+  const newTab = window.open(destination.href, "_blank", "noopener,noreferrer");
+
+  if (!newTab) {
+    hint.textContent = "المتصفح منع فتح نافذة جديدة. اسمح بفتح النوافذ للموقع أو استخدم اختصارًا مباشرًا.";
   }
 }
 
-openButton.addEventListener("click", openDestination);
+openButton.addEventListener("click", openAddress);
 
-addressInput.addEventListener("keydown", event => {
-  if (event.key === "Enter") openDestination();
+addressInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    openAddress();
+  }
 });
+
